@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actual departures vs. commercial pressure (DMM departures)</title>
+<style>
+:root{
+  --bg:#ffffff;
+  --paper:#ffffff;
+  --ink:#171717;
+  --muted:#6b7280;
+  --soft:#f3f4f6;
+  --line:#e5e7eb;
+  --red:#e92d55;
+  --red-soft:#fff1f4;
+  --black:#141414;
+  --grey:#94a3b8;
+  --shadow:0 8px 28px rgba(17,24,39,.08);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:Calibri, Arial, sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+}
+.page{
+  width:min(1440px, calc(100vw - 32px));
+  margin:0 auto;
+  padding:34px 0 28px;
+}
+.kicker{
+  letter-spacing:.34em;
+  text-transform:uppercase;
+  color:#8f8f8f;
+  font-size:14px;
+  margin-bottom:10px;
+}
+h1{
+  margin:0;
+  line-height:.98;
+  font-size:clamp(36px, 5vw, 68px);
+  font-weight:700;
+  letter-spacing:-.04em;
+}
+h1 .accent{
+  display:block;
+  color:var(--red);
+  font-style:italic;
+}
+.subtitle{
+  margin:18px 0 0;
+  color:#585858;
+  max-width:760px;
+  font-size:18px;
+  line-height:1.45;
+}
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  gap:20px;
+  align-items:flex-start;
+  margin-bottom:28px;
+}
+.header-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  justify-content:flex-end;
+}
+.btn, select{
+  border:1px solid #d7d7d7;
+  background:#fff;
+  color:#1f2937;
+  border-radius:999px;
+  padding:10px 14px;
+  font-family:inherit;
+  font-size:14px;
+  line-height:1;
+  cursor:pointer;
+}
+.btn.primary{
+  background:#111;
+  color:#fff;
+  border-color:#111;
+}
+.btn:hover, select:hover{box-shadow:0 3px 12px rgba(0,0,0,.08)}
+.controls{
+  margin:20px 0 26px;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px;
+  background:#fff;
+  box-shadow:var(--shadow);
+  display:grid;
+  grid-template-columns:repeat(4, minmax(180px, 1fr));
+  gap:14px;
+}
+.control label{
+  display:block;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  font-size:11px;
+  color:#9b9b9b;
+  margin-bottom:8px;
+}
+.control select{width:100%; border-radius:12px; padding:10px 12px}
+.dashboard-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:22px;
+}
+.chart-card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:22px;
+  min-height:430px;
+}
+.chart-card[hidden]{display:none}
+.chart-head{
+  display:flex;
+  justify-content:space-between;
+  gap:18px;
+  align-items:flex-start;
+  margin-bottom:18px;
+}
+.chart-title-wrap{min-width:0}
+.chart-kicker{
+  letter-spacing:.3em;
+  text-transform:uppercase;
+  color:#aaa;
+  font-size:12px;
+  margin-bottom:4px;
+}
+.chart-title{
+  margin:0;
+  font-size:28px;
+  line-height:1.05;
+  letter-spacing:-.025em;
+}
+.chart-subtitle{
+  margin:7px 0 0;
+  color:#6b7280;
+  font-size:14px;
+  line-height:1.35;
+}
+.chart-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  justify-content:flex-end;
+}
+.chart-actions .btn{padding:9px 12px;font-size:13px}
+.kpis{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0, 1fr));
+  gap:14px;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  padding:16px 0;
+  margin-bottom:14px;
+}
+.kpi{
+  min-width:0;
+}
+.kpi-label{
+  color:#a1a1a1;
+  letter-spacing:.26em;
+  text-transform:uppercase;
+  font-size:12px;
+  margin-bottom:8px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.kpi-value{
+  font-size:25px;
+  font-weight:700;
+  letter-spacing:-.03em;
+}
+.kpi-value.red{color:var(--red)}
+.kpi-note{
+  color:#666;
+  font-size:14px;
+  margin-top:5px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.legend{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin:6px 0 12px;
+}
+.legend-label{
+  letter-spacing:.3em;
+  color:#aaa;
+  text-transform:uppercase;
+  margin-right:4px;
+  font-size:12px;
+}
+.legend-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  border:1px solid #d9d9d9;
+  background:#111;
+  color:#fff;
+  padding:8px 12px;
+  border-radius:999px;
+  cursor:pointer;
+  font-size:14px;
+  user-select:none;
+}
+.legend-btn.off{
+  background:#fff;
+  color:#858585;
+}
+.legend-dot{
+  width:10px;
+  height:10px;
+  border-radius:999px;
+  display:inline-block;
+  background:currentColor;
+}
+.legend-btn[data-series-color="red"] .legend-dot{background:var(--red)}
+.legend-btn[data-series-color="black"] .legend-dot{background:var(--black)}
+.legend-btn[data-series-color="grey"] .legend-dot{background:var(--grey)}
+.legend-btn[data-series-color="light"] .legend-dot{background:#c7cdd8}
+.chart-stage{
+  position:relative;
+  width:100%;
+  min-height:360px;
+}
+.chart-stage svg{
+  width:100%;
+  height:390px;
+  display:block;
+  overflow:visible;
+}
+.chart-note{
+  color:#777;
+  font-size:15px;
+  line-height:1.35;
+  margin-top:6px;
+}
+.tooltip{
+  position:fixed;
+  pointer-events:none;
+  background:rgba(255,255,255,.96);
+  border:1px solid #d6d6d6;
+  border-radius:10px;
+  box-shadow:0 10px 28px rgba(0,0,0,.12);
+  padding:10px 12px;
+  min-width:190px;
+  font-size:13px;
+  z-index:9999;
+  opacity:0;
+  transform:translate(-50%, calc(-100% - 12px));
+}
+.tooltip .tt-title{
+  text-transform:uppercase;
+  letter-spacing:.18em;
+  color:#777;
+  font-size:12px;
+  margin-bottom:6px;
+}
+.tooltip .tt-row{
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  line-height:1.5;
+}
+.tooltip .tt-name{color:#555}
+.tooltip .tt-val{font-weight:700;color:#111}
+.footer{
+  margin-top:28px;
+  border-top:1px solid var(--line);
+  padding-top:18px;
+  display:flex;
+  justify-content:space-between;
+  gap:14px;
+  color:#777;
+  font-size:13px;
+  flex-wrap:wrap;
+}
+.fullscreen-chart{
+  background:#fff;
+  padding:22px;
+}
+@media (min-width:1100px){
+  .dashboard-grid.two-col{
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-grid.two-col .chart-card:first-child{
+    grid-column:1 / -1;
+  }
+}
+@media (max-width:900px){
+  .topbar{display:block}
+  .header-actions{justify-content:flex-start;margin-top:18px}
+  .controls{grid-template-columns:1fr 1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .chart-head{display:block}
+  .chart-actions{justify-content:flex-start;margin-top:14px}
+}
+@media (max-width:560px){
+  .page{width:min(100vw - 18px, 1440px); padding-top:20px}
+  .controls{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr}
+  .chart-card{padding:16px}
+  .chart-stage svg{height:360px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <header>
+      <div class="kicker">KFIA / DMM departures dashboard</div>
+      <h1>Actual departures vs.<span class="accent">commercial pressure</span></h1>
+      <p class="subtitle">Interactive dashboard generated from the Excel workbook. Each table is presented as a separate chart with live KPI cards, series controls, export, CSV download, fullscreen mode, and responsive layout.</p>
+    </header>
+    <div class="header-actions">
+      <button class="btn primary" id="downloadAllCsv">Download all CSV</button>
+      <button class="btn" id="toggleLayout">Toggle 1 / 2 columns</button>
+    </div>
+  </div>
+
+  <section class="controls" aria-label="Dashboard filters">
+    <div class="control">
+      <label for="chartFilter">Chart</label>
+      <select id="chartFilter">
+        <option value="all">All charts</option>
+      </select>
+    </div>
+    <div class="control">
+      <label for="timeWindow">Hourly time window</label>
+      <select id="timeWindow">
+        <option value="all">All day, 00:00–23:59</option>
+        <option value="0-5">Night, 00:00–05:59</option>
+        <option value="6-11">Morning, 06:00–11:59</option>
+        <option value="12-17">Midday / Afternoon, 12:00–17:59</option>
+        <option value="18-23">Evening, 18:00–23:59</option>
+      </select>
+    </div>
+    <div class="control">
+      <label for="topLimit">Top-table limit</label>
+      <select id="topLimit">
+        <option value="all">Show all rows</option>
+        <option value="5">Show top 5</option>
+        <option value="7">Show top 7</option>
+        <option value="10">Show top 10</option>
+      </select>
+    </div>
+    <div class="control">
+      <label>Reset</label>
+      <button class="btn" id="resetFilters" style="width:100%;border-radius:12px;">Reset filters</button>
+    </div>
+  </section>
+
+  <main id="dashboard" class="dashboard-grid"></main>
+
+  <footer class="footer">
+    <span>KFIA_DMM_Departures_Schedule_Analysis_02-05_June_2026</span>
+    <span>Source: Book4.xlsx / Sheet1. Static self-contained HTML. No external libraries.</span>
+  </footer>
+</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const DASHBOARD = {"source": "Book4.xlsx / Sheet1", "title": "Actual departures vs. commercial pressure (DMM departures)", "footer": "KFIA_DMM_Departures_Schedule_Analysis_02-05_June_2026", "tables": [{"title": "Hourly Actual Departures", "headers": ["Hour", "Actual Departures, all data", "Actual Departures, complete days only", "International Actual Departures, all data"], "rows": [["00:00 to 00:59", 15, 8, 12], ["01:00 to 01:59", 16, 11, 10], ["02:00 to 02:59", 10, 4, 5], ["03:00 to 03:59", 0, 0, 0], ["04:00 to 04:59", 14, 10, 13], ["05:00 to 05:59", 6, 3, 4], ["06:00 to 06:59", 8, 6, 3], ["07:00 to 07:59", 14, 9, 8], ["08:00 to 08:59", 6, 4, 3], ["09:00 to 09:59", 18, 12, 7], ["10:00 to 10:59", 13, 9, 6], ["11:00 to 11:59", 14, 7, 9], ["12:00 to 12:59", 20, 12, 8], ["13:00 to 13:59", 13, 9, 1], ["14:00 to 14:59", 12, 8, 3], ["15:00 to 15:59", 24, 17, 9], ["16:00 to 16:59", 12, 8, 6], ["17:00 to 17:59", 11, 7, 5], ["18:00 to 18:59", 8, 6, 2], ["19:00 to 19:59", 23, 15, 12], ["20:00 to 20:59", 17, 12, 9], ["21:00 to 21:59", 18, 12, 6], ["22:00 to 22:59", 17, 14, 13], ["23:00 to 23:59", 21, 15, 14]]}, {"title": "Wave Actual Departures", "headers": ["Wave", "Actual Departures, all data", "Actual Departures, complete days only", "International Actual Departures, complete days only"], "rows": [["Late Night / Early Morning, 00:00 to 05:29", 58, 34, 24], ["Early Morning, 05:30 to 08:59", 31, 21, 11], ["Late Morning / Midday Build, 09:00 to 12:59", 65, 40, 18], ["Afternoon Build, 13:00 to 17:59", 72, 49, 16], ["Evening Peak, 18:00 to 22:59", 83, 59, 30], ["Late Night Extension, 23:00 to 23:59", 21, 15, 10]]}, {"title": "Domestic vs International", "headers": ["Type", "Actual Departures, all data", "Actual Departures, complete days only"], "rows": [["Domestic", 162, 109], ["International", 168, 109]]}, {"title": "Top Destinations", "headers": ["Destination", "Actual Departures"], "rows": [["Jeddah (JED)", 58], ["Riyadh (RUH)", 47], ["Cairo (CAI)", 27], ["Dubai (DXB)", 22], ["Bahrain (BAH)", 12], ["Abu Dhabi (AUH)", 12], ["Abha (AHB)", 10], ["Madinah (MED)", 10], ["Doha (DOH)", 9], ["Sharjah (SHJ)", 9]]}, {"title": "Top Regions", "headers": ["Region", "Actual Departures"], "rows": [["Domestic Saudi Arabia", 162], ["International GCC", 72], ["South Asia", 48], ["MENA / Levant / North Africa", 40], ["Europe / long-haul", 5], ["Africa", 3], ["Other", 0]]}, {"title": "Top Airlines", "headers": ["Airline", "Listed Flights"], "rows": [["flynas (XY)", 91], ["Saudia (SV)", 59], ["flyadeal (F3)", 47], ["Ethiopian Airlines (ET)", 40], ["Gulf Air (GF)", 32], ["IndiGo (6E)", 16], ["flydubai (FZ)", 12], ["Etihad Airways (EY)", 12], ["Egyptair (MS)", 11], ["Emirates (EK)", 10]]}, {"title": "International Commercial Waves", "headers": ["Wave", "International Actual Departures, all data", "International Actual Departures, complete days only"], "rows": [["Late Night / Early Morning, 00:00 to 05:29", 41, 24], ["Early Morning, 05:30 to 08:59", 17, 11], ["Late Morning / Midday Build, 09:00 to 12:59", 30, 18], ["Afternoon Build, 13:00 to 17:59", 24, 16], ["Evening Peak, 18:00 to 22:59", 42, 30], ["Late Night Extension, 23:00 to 23:59", 14, 10]]}, {"title": "Listed vs Actual", "headers": ["Date", "Listed Flights", "Actual Departures"], "rows": [["2026-06-02", 87, 66], ["2026-06-03", 132, 102], ["2026-06-04", 154, 116], ["2026-06-05", 58, 46]]}]};
+
+const state = {
+  chartFilter: "all",
+  timeWindow: "all",
+  topLimit: "all",
+  layoutTwoCol: false,
+  hiddenSeries: {}
+};
+
+const palette = {
+  black:"#141414",
+  red:"#e92d55",
+  grey:"#94a3b8",
+  light:"#c7cdd8"
+};
+
+function slugify(s){
+  return String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+function numericSeries(table){
+  const out = [];
+  for(let i=1;i<table.headers.length;i++){
+    if(table.rows.some(r => typeof r[i] === "number")){
+      out.push({idx:i, name:table.headers[i]});
+    }
+  }
+  return out;
+}
+function seriesColor(name, idx, tableTitle){
+  const n = name.toLowerCase();
+  if(n.includes("international")) return "red";
+  if(n.includes("complete days")) return "black";
+  if(n.includes("listed")) return "red";
+  if(n.includes("actual departures") && tableTitle === "Listed vs Actual") return "black";
+  if(n.includes("all data")) return "grey";
+  if(idx === 0) return "black";
+  if(idx === 1) return "red";
+  if(idx === 2) return "grey";
+  return "light";
+}
+function chartType(table){
+  if(table.title === "Hourly Actual Departures") return "line";
+  if(table.title.startsWith("Top ")) return "hbar";
+  return "groupedBar";
+}
+function parseHour(label){
+  const m = String(label).match(/(\d{1,2}):00/);
+  return m ? Number(m[1]) : null;
+}
+function filteredRows(table){
+  let rows = table.rows.slice();
+  if(table.title === "Hourly Actual Departures" && state.timeWindow !== "all"){
+    const [a,b] = state.timeWindow.split("-").map(Number);
+    rows = rows.filter(r => {
+      const h = parseHour(r[0]);
+      return h !== null && h >= a && h <= b;
+    });
+  }
+  if(table.title.startsWith("Top ") && state.topLimit !== "all"){
+    rows = rows.slice(0, Number(state.topLimit));
+  }
+  return rows;
+}
+function visibleSeries(table){
+  const id = slugify(table.title);
+  return numericSeries(table).filter((s, pos) => !state.hiddenSeries[id]?.[s.name]);
+}
+function formatNumber(n){
+  if(n === null || n === undefined || Number.isNaN(n)) return "—";
+  if(Math.abs(n) < 10 && n % 1 !== 0) return n.toFixed(1);
+  if(n % 1 !== 0) return n.toFixed(1);
+  return String(n);
+}
+function shortLabel(s, max=28){
+  s = String(s);
+  return s.length > max ? s.slice(0, max-1) + "…" : s;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function buildControls(){
+  const chartFilter = document.getElementById("chartFilter");
+  DASHBOARD.tables.forEach(t => {
+    const opt = document.createElement("option");
+    opt.value = t.title;
+    opt.textContent = t.title;
+    chartFilter.appendChild(opt);
+  });
+  chartFilter.addEventListener("change", e => { state.chartFilter = e.target.value; renderAll(); });
+  document.getElementById("timeWindow").addEventListener("change", e => { state.timeWindow = e.target.value; renderAll(); });
+  document.getElementById("topLimit").addEventListener("change", e => { state.topLimit = e.target.value; renderAll(); });
+  document.getElementById("resetFilters").addEventListener("click", () => {
+    state.chartFilter = "all";
+    state.timeWindow = "all";
+    state.topLimit = "all";
+    state.hiddenSeries = {};
+    document.getElementById("chartFilter").value = "all";
+    document.getElementById("timeWindow").value = "all";
+    document.getElementById("topLimit").value = "all";
+    renderAll();
+  });
+  document.getElementById("toggleLayout").addEventListener("click", () => {
+    state.layoutTwoCol = !state.layoutTwoCol;
+    document.getElementById("dashboard").classList.toggle("two-col", state.layoutTwoCol);
+    redrawVisible();
+  });
+  document.getElementById("downloadAllCsv").addEventListener("click", downloadAllCsv);
+}
+function makeCard(table, index){
+  const id = slugify(table.title);
+  const card = document.createElement("section");
+  card.className = "chart-card";
+  card.id = `card-${id}`;
+  card.dataset.title = table.title;
+  card.innerHTML = `
+    <div class="chart-head">
+      <div class="chart-title-wrap">
+        <div class="chart-kicker">Chart ${String(index+1).padStart(2,"0")}</div>
+        <h2 class="chart-title">${esc(table.title)}</h2>
+        <p class="chart-subtitle">${chartSubtitle(table)}</p>
+      </div>
+      <div class="chart-actions">
+        <button class="btn" data-action="export">Export PNG</button>
+        <button class="btn" data-action="csv">Download CSV</button>
+        <button class="btn" data-action="fullscreen">Full screen</button>
+      </div>
+    </div>
+    <div class="kpis"></div>
+    <div class="legend"></div>
+    <div class="chart-stage"></div>
+    <div class="chart-note"></div>
+  `;
+  card.querySelector('[data-action="export"]').addEventListener("click", () => exportPng(card, table));
+  card.querySelector('[data-action="csv"]').addEventListener("click", () => downloadCsv(table));
+  card.querySelector('[data-action="fullscreen"]').addEventListener("click", () => {
+    card.classList.add("fullscreen-chart");
+    if(card.requestFullscreen) card.requestFullscreen();
+  });
+  document.addEventListener("fullscreenchange", () => {
+    if(!document.fullscreenElement) card.classList.remove("fullscreen-chart");
+    setTimeout(() => drawChart(card, table), 80);
+  });
+  return card;
+}
+function chartSubtitle(table){
+  const type = chartType(table);
+  if(type === "line") return "Hourly operational distribution with selectable schedule window and series-level controls.";
+  if(type === "hbar") return "Ranked view from the corresponding Excel table, with top-row filtering.";
+  return "Category comparison generated from the corresponding Excel table.";
+}
+function renderAll(){
+  const root = document.getElementById("dashboard");
+  root.innerHTML = "";
+  DASHBOARD.tables.forEach((table, i) => {
+    const card = makeCard(table, i);
+    if(state.chartFilter !== "all" && state.chartFilter !== table.title) card.hidden = true;
+    root.appendChild(card);
+    if(!card.hidden) drawChart(card, table);
+  });
+}
+function redrawVisible(){
+  document.querySelectorAll(".chart-card:not([hidden])").forEach(card => {
+    const table = DASHBOARD.tables.find(t => t.title === card.dataset.title);
+    if(table) drawChart(card, table);
+  });
+}
+function renderLegend(card, table){
+  const id = slugify(table.title);
+  const legend = card.querySelector(".legend");
+  const series = numericSeries(table);
+  legend.innerHTML = `<span class="legend-label">Series</span>`;
+  series.forEach((s, i) => {
+    const colorKey = seriesColor(s.name, i, table.title);
+    const btn = document.createElement("button");
+    const off = !!state.hiddenSeries[id]?.[s.name];
+    btn.className = "legend-btn" + (off ? " off" : "");
+    btn.dataset.seriesColor = colorKey;
+    btn.innerHTML = `<span class="legend-dot"></span><span>${esc(s.name)}</span>`;
+    btn.addEventListener("click", () => {
+      state.hiddenSeries[id] = state.hiddenSeries[id] || {};
+      state.hiddenSeries[id][s.name] = !state.hiddenSeries[id][s.name];
+      drawChart(card, table);
+    });
+    legend.appendChild(btn);
+  });
+}
+function renderKpis(card, table, rows, series){
+  const k = card.querySelector(".kpis");
+  const allSeries = numericSeries(table);
+  const first = series[0] || allSeries[0];
+  const second = series[1] || allSeries[1];
+  const kpis = [];
+
+  if(!rows.length || !first){
+    kpis.push(["DATA", "No rows", "Current filter"]);
+  } else if(table.title === "Hourly Actual Departures"){
+    const allData = allSeries.find(s => /all data/i.test(s.name) && !/international/i.test(s.name)) || first;
+    const complete = allSeries.find(s => /complete days only/i.test(s.name) && !/international/i.test(s.name)) || second || first;
+    const peak = rows.reduce((a,r) => r[allData.idx] > a.val ? {label:r[0], val:r[allData.idx]} : a, {label:"—", val:-Infinity});
+    const peakComplete = rows.reduce((a,r) => r[complete.idx] > a.val ? {label:r[0], val:r[complete.idx]} : a, {label:"—", val:-Infinity});
+    const avgComplete = rows.reduce((sum,r) => sum + (Number(r[complete.idx]) || 0), 0) / rows.length;
+    const zero = rows.find(r => Number(r[allData.idx]) === 0);
+    kpis.push(["Peak Hour", hourShort(peak.label), `${formatNumber(peak.val)} dep.`]);
+    kpis.push(["Peak Complete", hourShort(peakComplete.label), `${formatNumber(peakComplete.val)} dep.`]);
+    kpis.push(["Avg. Complete", formatNumber(avgComplete), "per hour"]);
+    kpis.push(["Dead Window", zero ? hourShort(zero[0]) : "None", zero ? "0 dep." : "No zero hour"]);
+  } else if(table.title.startsWith("Top ")){
+    const values = rows.map(r => Number(r[first.idx]) || 0);
+    const total = values.reduce((a,b)=>a+b,0);
+    const top = rows.reduce((a,r) => Number(r[first.idx]) > a.val ? {label:r[0], val:Number(r[first.idx])} : a, {label:"—", val:-Infinity});
+    const avg = total / values.length;
+    kpis.push(["Top Item", shortLabel(top.label, 18), `${formatNumber(top.val)} dep.`]);
+    kpis.push(["Total", formatNumber(total), first.name]);
+    kpis.push(["Average", formatNumber(avg), "per row"]);
+    kpis.push(["Rows", formatNumber(rows.length), state.topLimit === "all" ? "shown" : "filtered"]);
+  } else {
+    const values = rows.map(r => Number(r[first.idx]) || 0);
+    const total = values.reduce((a,b)=>a+b,0);
+    const top = rows.reduce((a,r) => Number(r[first.idx]) > a.val ? {label:r[0], val:Number(r[first.idx])} : a, {label:"—", val:-Infinity});
+    let maxGap = null, gapLabel = "—";
+    if(second){
+      rows.forEach(r => {
+        const gap = Math.abs((Number(r[first.idx])||0) - (Number(r[second.idx])||0));
+        if(maxGap === null || gap > maxGap){ maxGap = gap; gapLabel = r[0]; }
+      });
+    }
+    kpis.push(["Top Category", shortLabel(top.label, 18), `${formatNumber(top.val)} dep.`]);
+    kpis.push(["Total", formatNumber(total), first.name]);
+    kpis.push(["Average", formatNumber(total / values.length), "per row"]);
+    kpis.push(["Max Gap", maxGap === null ? "—" : formatNumber(maxGap), shortLabel(gapLabel, 18)]);
+  }
+
+  k.innerHTML = kpis.map((item, idx) => `
+    <div class="kpi">
+      <div class="kpi-label">${esc(item[0])}</div>
+      <div class="kpi-value ${idx === 1 ? "red" : ""}">${esc(item[1])}</div>
+      <div class="kpi-note">${esc(item[2] || "")}</div>
+    </div>`).join("");
+}
+function hourShort(label){
+  const m = String(label).match(/^(\d{2}):00/);
+  return m ? `${m[1]}:00` : String(label);
+}
+function drawChart(card, table){
+  const rows = filteredRows(table);
+  const series = visibleSeries(table);
+  renderLegend(card, table);
+  renderKpis(card, table, rows, series);
+  const stage = card.querySelector(".chart-stage");
+  const note = card.querySelector(".chart-note");
+  stage.innerHTML = "";
+  note.innerHTML = "";
+  const w = Math.max(420, stage.clientWidth || 900);
+  const h = 390;
+  const svg = el("svg", {viewBox:`0 0 ${w} ${h}`, role:"img", "aria-label":table.title});
+  stage.appendChild(svg);
+  svg.appendChild(el("rect", {x:0,y:0,width:w,height:h,fill:"#ffffff"}));
+
+  if(!rows.length || !series.length){
+    svg.appendChild(textEl(w/2, h/2, "No data for selected filters.", "middle", "middle", 16, "#777"));
+    return;
+  }
+
+  if(chartType(table)==="line") drawLineChart(svg, table, rows, series, w, h);
+  else if(chartType(table)==="hbar") drawHBarChart(svg, table, rows, series, w, h);
+  else drawGroupedBarChart(svg, table, rows, series, w, h);
+
+  if(table.title === "Hourly Actual Departures"){
+    note.textContent = "Time-window filter applies to this hourly chart. Shaded band shows divergence between the first two visible series.";
+  } else if(table.title.startsWith("Top ")){
+    note.textContent = "Top-table limit applies to this ranked chart.";
+  } else {
+    note.textContent = "KPI cards and chart values are calculated directly from the table shown in the Excel workbook.";
+  }
+}
+function chartBounds(w,h, type, rows){
+  if(type === "hbar"){
+    return {left:190, right:32, top:22, bottom:42, width:w-222, height:h-64};
+  }
+  return {left:54, right:24, top:24, bottom:58, width:w-78, height:h-82};
+}
+function maxY(rows, series){
+  let m = 0;
+  rows.forEach(r => series.forEach(s => { m = Math.max(m, Number(r[s.idx]) || 0); }));
+  return Math.max(1, Math.ceil(m * 1.15));
+}
+function drawGrid(svg,b,max){
+  const steps = 5;
+  for(let i=0;i<=steps;i++){
+    const y = b.top + b.height - (b.height*i/steps);
+    svg.appendChild(el("line",{x1:b.left,y1:y,x2:b.left+b.width,y2:y,stroke:"#e9e9e9","stroke-dasharray":"2 5"}));
+    svg.appendChild(textEl(b.left-8,y, formatNumber(max*i/steps), "end", "middle", 11, "#777"));
+  }
+}
+function xPos(b, i, n){
+  if(n <= 1) return b.left + b.width/2;
+  return b.left + (b.width * i / (n-1));
+}
+function yPos(b, val, max){
+  return b.top + b.height - (Number(val) || 0) / max * b.height;
+}
+function drawLineChart(svg, table, rows, series, w, h){
+  const b = chartBounds(w,h,"line",rows);
+  const max = maxY(rows, series);
+  drawGrid(svg,b,max);
+
+  // Shaded divergence band between first two visible series.
+  if(series.length >= 2){
+    const s1 = series[0], s2 = series[1];
+    let topPath = "", bottomPath = "";
+    rows.forEach((r,i) => {
+      const x = xPos(b,i,rows.length);
+      const y1 = yPos(b,r[s1.idx],max);
+      const y2 = yPos(b,r[s2.idx],max);
+      topPath += `${i===0?"M":"L"} ${x} ${Math.min(y1,y2)} `;
+      bottomPath = `L ${x} ${Math.max(y1,y2)} ` + bottomPath;
+    });
+    svg.appendChild(el("path",{d:topPath + bottomPath + "Z", fill:palette.red, opacity:.07}));
+  }
+
+  series.forEach((s, si) => {
+    const ckey = seriesColor(s.name, si, table.title);
+    const color = palette[ckey] || palette.black;
+    let d = "";
+    rows.forEach((r,i) => {
+      const x = xPos(b,i,rows.length);
+      const y = yPos(b,r[s.idx],max);
+      d += `${i===0?"M":"L"} ${x} ${y} `;
+    });
+    const attrs = {d, fill:"none", stroke:color, "stroke-width": ckey==="grey" ? 1.6 : 2.8, "stroke-linecap":"round", "stroke-linejoin":"round"};
+    if(ckey==="grey") attrs["stroke-dasharray"]="4 4";
+    svg.appendChild(el("path",attrs));
+    rows.forEach((r,i) => {
+      const x = xPos(b,i,rows.length);
+      const y = yPos(b,r[s.idx],max);
+      const circle = el("circle",{cx:x,cy:y,r:ckey==="grey"?3.3:4.2,fill:"#fff",stroke:color,"stroke-width":2});
+      circle.addEventListener("mousemove", ev => showTooltip(ev, tooltipHtml(r[0], [[s.name, r[s.idx]]])));
+      circle.addEventListener("mouseleave", hideTooltip);
+      svg.appendChild(circle);
+    });
+  });
+
+  rows.forEach((r,i) => {
+    const x = xPos(b,i,rows.length);
+    if(rows.length <= 12 || i % 2 === 0){
+      svg.appendChild(textEl(x, b.top+b.height+22, hourShort(r[0]).replace(":00",""), "middle", "middle", 11, "#777"));
+    }
+  });
+  svg.appendChild(textEl(b.left+b.width/2, h-11, "HOUR OF DAY", "middle", "middle", 11, "#aaa", ".28em"));
+}
+function drawGroupedBarChart(svg, table, rows, series, w, h){
+  const b = chartBounds(w,h,"bar",rows);
+  const max = maxY(rows, series);
+  drawGrid(svg,b,max);
+
+  const groupW = b.width / rows.length;
+  const innerPad = Math.min(18, groupW*.18);
+  const barW = Math.max(8, (groupW - innerPad*2) / series.length - 3);
+  rows.forEach((r,ri) => {
+    const gx = b.left + ri*groupW;
+    series.forEach((s,si) => {
+      const ckey = seriesColor(s.name, si, table.title);
+      const color = palette[ckey] || palette.black;
+      const val = Number(r[s.idx]) || 0;
+      const bh = val / max * b.height;
+      const x = gx + innerPad + si*(barW+3);
+      const y = b.top + b.height - bh;
+      const rect = el("rect",{x,y,width:barW,height:bh,fill:color,rx:3,opacity: ckey==="grey" ? .72 : .95});
+      rect.addEventListener("mousemove", ev => showTooltip(ev, tooltipHtml(r[0], [[s.name, val]])));
+      rect.addEventListener("mouseleave", hideTooltip);
+      svg.appendChild(rect);
+    });
+    const label = shortLabel(r[0], rows.length > 6 ? 11 : 18);
+    const tx = gx + groupW/2;
+    const rotate = rows.length > 5 ? `rotate(-35 ${tx} ${b.top+b.height+26})` : null;
+    const t = textEl(tx, b.top+b.height+28, label, "middle", "middle", 11, "#777");
+    if(rotate) t.setAttribute("transform", rotate);
+    svg.appendChild(t);
+  });
+}
+function drawHBarChart(svg, table, rows, series, w, h){
+  const b = chartBounds(w,h,"hbar",rows);
+  const max = maxY(rows, series);
+  const rowH = b.height / rows.length;
+  const barH = Math.max(8, Math.min(24, rowH*.58));
+  for(let i=0;i<=4;i++){
+    const x = b.left + b.width*i/4;
+    svg.appendChild(el("line",{x1:x,y1:b.top,x2:x,y2:b.top+b.height,stroke:"#eeeeee","stroke-dasharray":"2 5"}));
+    svg.appendChild(textEl(x,b.top+b.height+20,formatNumber(max*i/4),"middle","middle",11,"#777"));
+  }
+  rows.forEach((r,ri) => {
+    const y = b.top + ri*rowH + rowH/2;
+    svg.appendChild(textEl(b.left-10, y, shortLabel(r[0], 25), "end", "middle", 12, "#444"));
+    series.forEach((s,si) => {
+      const ckey = seriesColor(s.name, si, table.title);
+      const val = Number(r[s.idx]) || 0;
+      const bw = val / max * b.width;
+      const y2 = y - (barH/2) + si*(barH+3)/series.length;
+      const rect = el("rect",{x:b.left,y:y2,width:bw,height: series.length > 1 ? Math.max(6,barH/series.length) : barH,fill:palette[ckey] || palette.black,rx:4,opacity:.94});
+      rect.addEventListener("mousemove", ev => showTooltip(ev, tooltipHtml(r[0], [[s.name, val]])));
+      rect.addEventListener("mouseleave", hideTooltip);
+      svg.appendChild(rect);
+      if(bw > 30){
+        svg.appendChild(textEl(b.left+bw+7, y, formatNumber(val), "start", "middle", 12, "#555"));
+      }
+    });
+  });
+}
+function tooltipHtml(title, rows){
+  return `<div class="tt-title">${esc(title)}</div>` + rows.map(([n,v]) => `<div class="tt-row"><span class="tt-name">${esc(n)}</span><span class="tt-val">${esc(formatNumber(v))}</span></div>`).join("");
+}
+function showTooltip(ev, html){
+  const tt = document.getElementById("tooltip");
+  tt.innerHTML = html;
+  tt.style.left = ev.clientX + "px";
+  tt.style.top = ev.clientY + "px";
+  tt.style.opacity = 1;
+}
+function hideTooltip(){
+  document.getElementById("tooltip").style.opacity = 0;
+}
+function el(name, attrs={}){
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  Object.entries(attrs).forEach(([k,v]) => {
+    if(v !== null && v !== undefined) node.setAttribute(k, v);
+  });
+  return node;
+}
+function textEl(x,y,text,anchor="start",baseline="middle",size=12,fill="#111",spacing=null){
+  const t = el("text",{x,y,"text-anchor":anchor,"dominant-baseline":baseline,"font-size":size,fill, "font-family":"Calibri, Arial, sans-serif"});
+  if(spacing) t.setAttribute("letter-spacing", spacing);
+  t.textContent = text;
+  return t;
+}
+function tableToCsv(table){
+  const rows = filteredRows(table);
+  const csvRows = [table.headers, ...rows];
+  return csvRows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
+}
+function downloadCsv(table){
+  const csv = tableToCsv(table);
+  downloadBlob(csv, `${slugify(table.title)}.csv`, "text/csv;charset=utf-8");
+}
+function downloadAllCsv(){
+  const chunks = DASHBOARD.tables.map(t => `### ${t.title}\n${tableToCsv(t)}`).join("\n\n");
+  downloadBlob(chunks, "kfia-dmm-dashboard-data.csv", "text/csv;charset=utf-8");
+}
+function downloadBlob(content, filename, type){
+  const blob = new Blob([content], {type});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 500);
+}
+function exportPng(card, table){
+  const svg = card.querySelector("svg");
+  if(!svg) return;
+  const clone = svg.cloneNode(true);
+  const vb = clone.getAttribute("viewBox").split(" ").map(Number);
+  clone.setAttribute("width", vb[2]);
+  clone.setAttribute("height", vb[3]);
+  const serializer = new XMLSerializer();
+  const svgString = serializer.serializeToString(clone);
+  const svgBlob = new Blob([svgString], {type:"image/svg+xml;charset=utf-8"});
+  const url = URL.createObjectURL(svgBlob);
+  const img = new Image();
+  img.onload = function(){
+    const canvas = document.createElement("canvas");
+    canvas.width = vb[2] * 2;
+    canvas.height = vb[3] * 2;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.scale(2,2);
+    ctx.drawImage(img,0,0);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(blob => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${slugify(table.title)}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 500);
+    }, "image/png");
+  };
+  img.src = url;
+}
+window.addEventListener("resize", () => {
+  clearTimeout(window.__resizeTimer);
+  window.__resizeTimer = setTimeout(redrawVisible, 150);
+});
+buildControls();
+renderAll();
+</script>
+</body>
+</html>
